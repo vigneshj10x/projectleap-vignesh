@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Netflix Tracker - My List</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #141414;
+            color: white; 
+            min-height: 100vh;
+        }
+        
+        /* Netflix Header */
+        .netflix-header { 
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            padding: 20px 50px;
+            z-index: 1000;
+        }
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .netflix-logo {
+            font-size: 2.5em;
+            font-weight: 900;
+            color: #e50914;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        .nav-menu {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+        .nav-menu a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+        .nav-menu a:hover {
+            color: #e50914;
+            background: rgba(229, 9, 20, 0.1);
+        }
+        .nav-menu a.active {
+            color: #e50914;
+            font-weight: 600;
+        }
+        
+        /* Page Header */
+        .page-header {
+            padding: 120px 50px 50px;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            text-align: center;
+        }
+        .page-title {
+            font-size: 3.5em;
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #e50914, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .page-subtitle {
+            font-size: 1.3em;
+            opacity: 0.8;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        /* Content Section */
+        .content-section {
+            padding: 50px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* Timeline */
+        .timeline {
+            position: relative;
+            margin-top: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, #e50914, #ff6b6b);
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 40px;
+            padding-left: 80px;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            width: 20px;
+            height: 20px;
+            background: #e50914;
+            border-radius: 50%;
+            border: 4px solid #141414;
+            z-index: 2;
+        }
+        
+        .watch-card {
+            background: linear-gradient(135deg, rgba(229, 9, 20, 0.1) 0%, rgba(255, 107, 107, 0.05) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(229, 9, 20, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .watch-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            right: 0; bottom: 0;
+            background: linear-gradient(135deg, #e50914, #ff6b6b);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .watch-card:hover::before { opacity: 0.1; }
+        .watch-card:hover {
+            transform: translateX(20px);
+            box-shadow: 0 20px 40px rgba(229, 9, 20, 0.3);
+        }
+        
+        .watch-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .watch-id {
+            background: rgba(229, 9, 20, 0.2);
+            color: #e50914;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9em;
+        }
+        
+        .watch-date {
+            color: #adb5bd;
+            font-size: 0.95em;
+            font-weight: 500;
+        }
+        
+        .watch-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 30px;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .user-section {
+            text-align: center;
+        }
+        
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #e50914, #ff6b6b);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: 700;
+            color: white;
+            margin: 0 auto 15px;
+        }
+        
+        .user-name {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 5px;
+        }
+        
+        .user-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .movie-section {
+            text-align: center;
+        }
+        
+        .movie-poster-small {
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(45deg, #e50914, #ff6b6b);
+            border-radius: 10px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            color: white;
+            overflow: hidden;
+        }
+        
+        .movie-poster-small img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .movie-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 5px;
+        }
+        
+        .movie-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .rating-section {
+            text-align: center;
+        }
+        
+        .rating-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .rating-stars {
+            font-size: 2em;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .rating-value {
+            font-size: 2em;
+            font-weight: 900;
+            color: #ffd700;
+        }
+        
+        .rating-label {
+            font-size: 0.9em;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Rating Intensity */
+        .rating-1 { filter: brightness(0.4); }
+        .rating-2 { filter: brightness(0.6); }
+        .rating-3 { filter: brightness(0.8); }
+        .rating-4 { filter: brightness(0.9); }
+        .rating-5 { filter: brightness(1.2); }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            opacity: 0.6;
+        }
+        
+        .empty-icon {
+            font-size: 5em;
+            margin-bottom: 30px;
+            opacity: 0.5;
+        }
+        
+        .empty-title {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        
+        .empty-subtitle {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .netflix-header { padding: 15px 20px; }
+            .netflix-logo { font-size: 2em; }
+            .nav-menu { gap: 15px; }
+            .page-header { padding: 100px 20px 30px; }
+            .page-title { font-size: 2.5em; }
+            .content-section { padding: 30px 20px; }
+            .timeline::before { left: 15px; }
+            .timeline-item { padding-left: 50px; }
+            .timeline-marker { left: 5px; }
+            .watch-content { 
+                grid-template-columns: 1fr; 
+                gap: 25px; 
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Netflix Header -->
+    <header class="netflix-header">
+        <div class="header-content">
+            <div class="netflix-logo">NETFLIX</div>
+            <nav class="nav-menu">
+                <a href="/">Home</a>
+                <a href="/users">Users</a>
+                <a href="/movies">Movies</a>
+                <a href="/history" class="active">My List</a>
+            </nav>
+        </div>
+    </header>
+    
+    <!-- Page Header -->
+    <section class="page-header">
+        <h1 class="page-title">Watch History</h1>
+        <p class="page-subtitle">Track your viewing journey and discover your entertainment patterns</p>
+    </section>
+    
+    <!-- Content Section -->
+    <section class="content-section">
+        <div class="timeline" th:if="${not #lists.isEmpty(watchHistory)}">
+            <div th:each="history : ${watchHistory}" class="timeline-item">
+                <div class="timeline-marker"></div>
+                <div class="watch-card">
+                    <div class="watch-header">
+                        <div class="watch-id" th:text="'Watch #' + ${history.watchId}">ID</div>
+                        <div class="watch-date" th:text="${#temporals.format(history.watchDate, 'MMM dd, yyyy • HH:mm')}">Date</div>
+                    </div>
+                    
+                    <div class="watch-content">
+                        <div class="user-section">
+                            <div class="user-avatar" th:text="${#strings.substring(history.user.name, 0, 1)}">U</div>
+                            <div class="user-name" th:text="${history.user.name}">User Name</div>
+                            <div class="user-label">Viewer</div>
+                        </div>
+                        
+                        <div class="movie-section">
+                            <div class="movie-poster-small">
+                                <img th:if="${history.movie.imageUrl}" th:src="${history.movie.imageUrl}" th:alt="${history.movie.title}"
+                                     onerror="this.style.display='none'; this.parentElement.innerHTML='NO IMAGE';">
+                                <span th:unless="${history.movie.imageUrl}">NO IMAGE</span>
+                            </div>
+                            <div class="movie-title" th:text="${history.movie.title}">Movie Title</div>
+                            <div class="movie-label">Content</div>
+                        </div>
+                        
+                        <div class="rating-section">
+                            <div class="rating-display">
+                                <div class="rating-stars" 
+                                     th:class="'rating-stars rating-' + ${history.rating}">
+                                    ★★★★★
+                                </div>
+                                <div class="rating-value" th:text="${history.rating}">5</div>
+                                <div class="rating-label">Rating</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Empty State -->
+        <div th:if="${#lists.isEmpty(watchHistory)}" class="empty-state">
+            <div class="empty-icon">TV</div>
+            <div class="empty-title">No Watch History Yet</div>
+            <div class="empty-subtitle">Start watching movies to see your history here</div>
+        </div>
+    </section>
+</body>
+</html>
